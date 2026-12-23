@@ -1,0 +1,7 @@
+# Recordings are for personal use only. Never publish them.
+private-audio/
+*.bin
+*offline*.html
+*.wav
+.claude/
+.DS_Store
