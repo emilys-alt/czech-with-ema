@@ -39,11 +39,12 @@ function load(u) {
 }
 async function urlFor(k) {
   const id = (slow ? 'slow ' : '') + k; if (urls[id]) return urls[id];
-  const c = CLIPS[k], buf = await load(c[0]), at = slow ? 3 : 1;
+  const c = CLIPS[k], at = slow ? 3 : 1, buf = await load(c[0]).catch(() => null);
+  if (!buf || buf.byteLength < c[at] + c[at+1]) return null; // newer than this device's voice file
   return urls[id] = URL.createObjectURL(new Blob([new Uint8Array(buf, c[at], c[at+1])], { type:'audio/mp4' }));
 }
 /* Recordings arrive in a private file the learner adds once. They stay on this device. */
-let voices = OFFLINE;
+let voices = OFFLINE, older = false; // older: the voice file on this device lacks some newer lines
 async function addVoices(file) {
   try {
     const buf = await file.arrayBuffer(), n = new DataView(buf).getUint32(0, true);
@@ -56,13 +57,14 @@ async function addVoices(file) {
     await c.put('voice/version', new Response(head.ema));
     for (const u in files) delete files[u];
     for (const k in urls) delete urls[k];
-    voices = true; navigator.storage?.persist?.().catch(() => {}); if (!route().l) render(); toast('Recordings added. They stay on this device.');
+    voices = true; older = !head.files.every(f => f[1] >= (VOICE_SIZES[f[0]]||0)) || head.files.length < Object.keys(VOICE_SIZES).length; navigator.storage?.persist?.().catch(() => {}); if (!route().l) render(); toast('Recordings added. They stay on this device.');
   } catch { toast('That file couldn’t be read. Choose “Ema voices (private).bin”.'); }
 }
 async function findVoices() {
   if (OFFLINE || !window.caches) return;
   const r = await (await caches.open('voices')).match('voice/version');
   voices = !!r && await r.text() === VOICE_VERSION;
+  if (voices) for (const u in VOICE_SIZES) { const f = await (await caches.open('voices')).match('voice/'+u); if (!f || (await f.blob()).size < VOICE_SIZES[u]) older = true; }
   if (voices && !route().l) render();
 }
 // Stand-in until recordings are added: the device's own Czech voice
@@ -79,7 +81,7 @@ async function play(k) {
   stop(); const id = playId;
   if (!voices) return speak(k);
   try {
-    const url = await urlFor(k); if (id !== playId) return false;
+    const url = await urlFor(k); if (id !== playId) return false; if (!url) return speak(k);
     player.src = url;
     await player.play();
     return await new Promise(r => { player.onended = () => r(id === playId); });
@@ -137,13 +139,13 @@ function home() {
   const cur = LESSONS.find(l => STEPS.some(s => !P.done[l.id+'-'+s[0]])) || LESSONS[0], fresh = !Object.keys(P.done).length;
   return `<div class="hero"><div class="wrap"><h1 tabindex="-1">Czech with Ema</h1><p>Ema has just moved to Prague. Learn Czech by living her first weeks with her.</p>
   <div class="row"><a class="btn main" href="#${cur.id}-${nextStep(cur)}">${fresh?'Start with':'Continue:'} ${cur.en[0].toLowerCase()+cur.en.slice(1)}</a><button class="btn" data-do="chat">Random conversation</button><a class="btn" href="#casual">Casual Czech</a><a class="btn" href="#words">Words you looked up</a></div></div>${HERO()}</div>
-  <div class="wrap"><div class="trip"><p id="tripline">${tripLine()}</p><label>Trip date <input type="date" id="trip" value="${esc(P.trip)}"></label></div>${offline?`<p id="off" class="soft small ${offline[0]}" role="status">${offline[1]}</p>`:''}${voices?'':`<div class="note row"><p style="flex:1 1 300px"><b>Add your recordings.</b> Choose your private voice file once and it stays on this device. Until then you’ll hear the device’s own Czech voice, if it has one.</p><label class="btn main">Add recordings<input type="file" id="voices" class="vh"></label></div>`}<ol class="line">${LESSONS.map(l => { const n = STEPS.filter(s => P.done[l.id+'-'+s[0]]).length;
+  <div class="wrap"><div class="trip"><p id="tripline">${tripLine()}</p><label>Trip date <input type="date" id="trip" value="${esc(P.trip)}"></label></div>${offline?`<p id="off" class="soft small ${offline[0]}" role="status">${offline[1]}</p>`:''}${voices&&!older?'':`<div class="note row"><p style="flex:1 1 300px">${older?'<b>A few new phrases.</b> They use this device’s own Czech voice for now. Add the newest voice file whenever you like.':'<b>Add your recordings.</b> Choose your private voice file once and it stays on this device. Until then you’ll hear the device’s own Czech voice, if it has one.'}</p><label class="btn ${older?'':'main'}">${older?'Update':'Add'} recordings<input type="file" id="voices" class="vh"></label></div>`}<ol class="line">${LESSONS.map(l => { const n = STEPS.filter(s => P.done[l.id+'-'+s[0]]).length;
     return `<li class="${n===STEPS.length?'done':''}"><a class="stop" href="#${l.id}-${nextStep(l)}">${PICS[l.pic]().replace('class="pic"','')}<div><h2 lang="cs">${l.cs}</h2><p class="soft">${l.en}. ${l.place}.</p><span class="bar" role="img" aria-label="${n} of ${STEPS.length} parts done">${STEPS.map(s=>`<i class="${P.done[l.id+'-'+s[0]]?'on':''}"></i>`).join('')}</span></div></a></li>`; }).join('')}</ol>
   <p class="soft small" style="padding-bottom:40px">${OFFLINE?'This is your offline copy. Progress is kept in this browser.':'Going in order works best, but every stop is open.'} The voice is computer-generated.</p></div>`;
 }
-const casualRows = l => l.casual.map(([p, c, en, note, friends]) => `<div class="cas"><div class="row">${playBtn(c)}<div><div class="cz" lang="cs">${esc(c)}</div><span class="soft">${esc(en)}</span></div><span class="tag ${friends?'fr':''}">${friends?'Friends only':'Fine with anyone'}</span></div><p class="small">${esc(note)}</p>${p?`<p class="small soft">Proper version: <button class="w" data-play="${esc(p)}" lang="cs">${esc(p)}</button></p>`:''}</div>`).join('');
+const casualRows = l => l.casual.map(([p, c, en, note, friends]) => `<div class="cas"><div class="row">${playBtn(c)}<div><div class="cz" lang="cs">${esc(c)}</div><span class="soft">${esc(en)}</span></div><span class="tag ${['','fr','rel'][friends]}">${['Fine with anyone','Friends only','Relaxed places'][friends]}</span></div><p class="small">${esc(note)}</p>${p?`<p class="small soft">Proper version: <button class="w" data-play="${esc(p)}" lang="cs">${esc(p)}</button></p>`:''}</div>`).join('');
 function casualPage() {
-  return `<header><div class="wrap"><a href="#home">All stops</a></div></header><main class="wrap narrow"><h1 tabindex="-1">Casual Czech</h1><p class="soft">Learn the proper version in each lesson first. These are the relaxed ones you’ll hear around you. If you’re not sure, the proper version is always safe.</p>
+  return `<header><div class="wrap"><a href="#home">All stops</a></div></header><main class="wrap narrow"><h1 tabindex="-1">Casual Czech</h1><p class="soft">Learn the proper version in each lesson first. These are the relaxed ones you’ll hear around you. “Relaxed places” means cafés, pubs and friendly shops. If you’re not sure, the proper version is always safe.</p>
   ${LESSONS.map(l => `<h2 style="margin-top:30px">${l.en}</h2>${casualRows(l)}`).join('')}</main>`;
 }
 function wordsPage() {

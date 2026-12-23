@@ -1,7 +1,7 @@
 // All course content. Story words are written word~meaning (underscores become spaces).
 // Scene replies: [Czech, English, 1 = fits / 0 = doesn't, why]
 // Write: gaps are [story line, missing word]; hear and build must be phrases from say.
-// Casual: [proper version, relaxed version, English, when to use it, 1 = friends only]
+// Casual: [proper version, relaxed version, English, when to use it, 0 = fine with anyone, 1 = friends only, 2 = relaxed places]
 // Pattern rows: *stars* mark the part to notice.
 const LESSONS = [
 { id:'u1', cs:'Nový domov', en:'A new home', place:'Meet a neighbour', pic:'home',
@@ -42,7 +42,7 @@ const LESSONS = [
   write:{ gaps:[[4, 'jsem'], [1, 'byt'], [7, 'trochu']], hear:'Na shledanou!', build:'Mluvím jen trochu česky.' },
   casual:[
     ["Dobrý den!", "Ahoj!", "Hi!", "For friends, and anyone who already calls you ty.", 1],
-    ["Na shledanou!", "Nashle!", "Bye!", "The quick everyday goodbye. Normal in shops too.", 0],
+    ["Na shledanou!", "Nashle!", "Bye!", "You’ll hear it a lot in shops, but some people find it too familiar from a stranger. Na shledanou is always safe.", 2],
     ["Mluvíte česky?", "Mluvíš česky?", "Do you speak Czech?", "Friends get the ty form: mluvíš instead of mluvíte.", 1]],
   say:[['Dobrý den!','Hello!'],['Těší mě.','Nice to meet you.'],['Mluvím jen trochu česky.','I only speak a little Czech.'],['Na shledanou!','Goodbye!']]},
 
@@ -85,7 +85,7 @@ const LESSONS = [
   casual:[
     ["Kávu, prosím.", "Kafe, prosím.", "A coffee, please.", "Kafe is the everyday word, and it doesn’t change when you order it.", 0],
     ["Děkuji.", "Děkuju.", "Thank you.", "What most people say out loud. Děkuji is what you will see written.", 0],
-    ["Děkuji, vám také!", "Díky, vám taky!", "Thanks, you too!", "Díky and taky are the relaxed děkuji and také.", 0]],
+    ["Děkuji, vám také!", "Díky, vám taky!", "Thanks, you too!", "Díky and taky are the relaxed děkuji and také.", 2]],
   say:[['Kávu, prosím.','A coffee, please.'],['Dám si čaj, prosím.','I’ll have a tea, please.'],['Ne, to je všechno.','No, that’s everything.'],['Děkuji, vám také!','Thank you, you too!']]},
 
 { id:'u3', cs:'Tramvaj do centra', en:'The tram to the centre', place:'Find your way', pic:'tram',
@@ -168,7 +168,7 @@ const LESSONS = [
   write:{ gaps:[[2, 'mléko'], [7, 'kolik'], [8, 'korun']], hear:'Kartou, prosím.', build:'Kolik to stojí?' },
   casual:[
     ["Kolik to stojí?", "Kolik to je?", "How much is it?", "Just as polite, and a bit shorter.", 0],
-    ["Ne, děkuji.", "Ne, díky.", "No, thanks.", "Fine at any checkout.", 0],
+    ["Ne, děkuji.", "Ne, díky.", "No, thanks.", "Fine at any checkout.", 2],
     ["sto korun", "stovka", "a hundred crowns", "You’ll hear stovka for the price and for the banknote.", 0]],
   say:[['Kolik to stojí?','How much does it cost?'],['Jen se dívám, děkuji.','I’m just looking, thanks.'],['Kde máte chleba?','Where do you have bread?'],['Kartou, prosím.','By card, please.']]},
 
@@ -213,8 +213,8 @@ const LESSONS = [
     checks:[['___ pivo, prosím.','One beer, please.',['Jeden','Jednu','Jedno'],2],['Dám si ___ koláč.','I’ll have one pastry.',['jeden','jednu','jedno'],0],['___ kávu, prosím.','One coffee, please.',['Jeden','Jednu','Jedno'],1]]},
   write:{ gaps:[[1, 'stůl'], [5, 'vodu'], [7, 'zaplatím']], hear:'Jedno pivo, prosím.', build:'Máte volný stůl?' },
   casual:[
-    ["Máte volný stůl?", "Máte volno?", "Do you have space?", "Literally “Do you have free?”", 0],
-    ["Bylo to výborné.", "Bylo to super.", "It was great.", "Super means just what you think.", 0],
+    ["Je toto místo volné?", "Je tady volno?", "Is this seat free?", "For a chair or a shared table, which is common in busy pubs. For a table of your own, keep Máte volný stůl?", 0],
+    ["Bylo to výborné.", "Bylo to super.", "It was great.", "Super means just what you think.", 2],
     ["Ještě jedno pivo, prosím.", "Ještě jedno, prosím.", "Another one, please.", "Everyone knows what you mean.", 0]],
   say:[['Máte volný stůl?','Do you have a free table?'],['Jedno pivo, prosím.','One beer, please.'],['Bylo to výborné.','It was excellent.'],['Zaplatím, prosím.','I’d like to pay, please.']]},
 
@@ -266,7 +266,7 @@ const LESSONS = [
     ["Jak se máte?", "Jak se máš?", "How are you?", "To a friend.", 1],
     ["Dobře, děkuji. A vy?", "Dobře, díky. A ty?", "Good, thanks. And you?", "Ty is the friendly “you”, vy the polite one.", 1],
     ["Mějte se hezky!", "Měj se!", "Take care!", "A warm goodbye to a friend.", 1],
-    ["", "Můžeme si tykat?", "Shall we use ty?", "How people switch to the friendly form. If someone older asks you, just say yes.", 0]],
+    ["", "Můžeme si tykat?", "Shall we use ty?", "How people switch to the friendly form. Let someone older offer first. To accept, just say ano.", 0]],
   say:[['Jak se máte?','How are you?'],['Dobře, děkuji. A vy?','Well, thank you. And you?'],['Dnes je hezky, že?','It’s nice today, isn’t it?'],['Moc se mi líbí!','I like it a lot!']]},
 
 { id:'u5', cs:'V bytě je zima', en:'The flat is cold', place:'Get something fixed', pic:'heat',
@@ -306,9 +306,9 @@ const LESSONS = [
     checks:[['___ česky.','I don’t speak Czech.',['Mluvím','Nemluvím'],1],['Výtah ___.','The lift isn’t working.',['funguje','nefunguje'],1],['Ema ___ doma.','Ema isn’t at home.',['neje','není'],1]]},
   write:{ gaps:[[2, 'nefunguje'], [5, 'voda'], [7, 'večer']], hear:'Zítra ráno.', build:'Dobrý den, mám problém.' },
   casual:[
-    ["Výborně, děkuji.", "Super, díky.", "Great, thanks.", "Works for any good news.", 0],
-    ["Nefunguje topení.", "Nejde topení.", "The heating isn’t working.", "Nejde, “it doesn’t go”, is used for anything broken.", 0],
-    ["Dobře.", "Jasně.", "Sure.", "You will hear this one all day long.", 0]],
+    ["Výborně, děkuji.", "Super, díky.", "Great, thanks.", "Works for any good news.", 2],
+    ["Nefunguje topení.", "Topení netopí.", "The heating isn’t working.", "Literally “the heating isn’t heating”.", 0],
+    ["Dobře.", "Jasně.", "Sure.", "You will hear this one all day long.", 2]],
   say:[['Dobrý den, mám problém.','Hello, I have a problem.'],['Nefunguje topení.','The heating isn’t working.'],['Nerozumím.','I don’t understand.'],['Zítra ráno.','Tomorrow morning.']]},
 
 { id:'u6', cs:'U lékařky', en:'At the doctor’s', place:'Say what hurts', pic:'doctor',

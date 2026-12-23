@@ -33,12 +33,27 @@ def clip(text,rate):
     return open(out,'rb').read()
 jobs=[(u,k,t,r) for u,js in texts.items() for k,t,w in js for r in SPEED['word' if w else 'line']]
 with ThreadPoolExecutor(8) as ex: made=list(ex.map(lambda j:clip(j[2],j[3]),jobs))
-data={u:bytearray() for u in texts}; idx={}
-for (u,k,t,r),d in zip(jobs,made):
-    idx.setdefault(k,[u]).extend([len(data[u]),len(d)]); data[u]+=d
+# The layout only ever grows at the end, so voice files people already have keep working.
+# To start afresh (a new voice, say), move private-audio/layout.json away: everyone then needs the new file.
+LAYOUT='private-audio/layout.json'
+layout=json.load(open(LAYOUT)) if os.path.exists(LAYOUT) else {'version':None,'units':{}}
+name=lambda t,r: hashlib.sha256(f'{VOICE}|{r}|{t}'.encode()).hexdigest()[:20]
+placed={n for ns in layout['units'].values() for n in ns}
+for u,k,t,r in jobs:
+    ns=layout['units'].setdefault(u,[])
+    if name(t,r) not in placed: ns.append(name(t,r)); placed.add(name(t,r))
+data={}; where={}
+for u,ns in layout['units'].items():
+    data[u]=bytearray()
+    for n in ns:
+        d=open(f'{CLIPDIR}/{n}.m4a','rb').read(); where[n]=(u,len(data[u]),len(d)); data[u]+=d
+idx={}
+for u,k,t,r in jobs:
+    w=where[name(t,r)]; idx.setdefault(k,[w[0]]).extend(w[1:])
 print(len(idx),'lines and words, each at two speeds')
-ver=hashlib.sha256(b''.join(data.values())).hexdigest()[:10]
-open('docs/clips.js','w').write('// Made by build.py: text -> [lesson, offset, length, slow offset, slow length]. The recordings themselves are never published.\nconst VOICE_VERSION = '+json.dumps(ver)+';\nconst CLIPS = '+json.dumps(idx,ensure_ascii=False)+';\n')
+ver=layout['version']=layout['version'] or hashlib.sha256(b''.join(data.values())).hexdigest()[:10]
+json.dump(layout,open(LAYOUT,'w'))
+open('docs/clips.js','w').write('// Made by build.py: text -> [lesson, offset, length, slow offset, slow length]. The recordings themselves are never published.\nconst VOICE_VERSION = '+json.dumps(ver)+', VOICE_SIZES = '+json.dumps({u:len(d) for u,d in data.items()})+';\nconst CLIPS = '+json.dumps(idx,ensure_ascii=False)+';\n')
 # The private voice file: header length, header, then the recordings one after another
 head=json.dumps({'ema':ver,'files':[[u,len(d)] for u,d in data.items()]}).encode()
 pack='Ema voices (private).bin'
