@@ -1,5 +1,7 @@
 // All course content. Story words are written word~meaning (underscores become spaces).
 // Scene replies: [Czech, English, 1 = fits / 0 = doesn't, why]
+// Write: gaps are [story line, missing word]; hear and build must be phrases from say.
+// Casual: [proper version, relaxed version, English, when to use it, 1 = friends only]
 // Pattern rows: *stars* mark the part to notice.
 const LESSONS = [
 { id:'u1', cs:'Nový domov', en:'A new home', place:'Meet a neighbour', pic:'home',
@@ -37,6 +39,11 @@ const LESSONS = [
     opts:['From the word jsem','From the word z','You have to guess'], a:0,
     why:'Jsem means “I am” all by itself. Czech has a word for I (já), but mostly leaves it out. Jste is the polite “you are”, for strangers and for groups.',
     checks:[['___ z Londýna.','I am from London.',['Jsem','Jste','Je'],0],['___ z Prahy?','Are you from Prague? (to a stranger)',['Jsem','Jste','Je'],1],['Paní Nováková ___ doma.','Mrs Nováková is at home.',['jsem','jste','je'],2]]},
+  write:{ gaps:[[4, 'jsem'], [1, 'byt'], [7, 'trochu']], hear:'Na shledanou!', build:'Mluvím jen trochu česky.' },
+  casual:[
+    ["Dobrý den!", "Ahoj!", "Hi!", "For friends, and anyone who already calls you ty.", 1],
+    ["Na shledanou!", "Nashle!", "Bye!", "The quick everyday goodbye. Normal in shops too.", 0],
+    ["Mluvíte česky?", "Mluvíš česky?", "Do you speak Czech?", "Friends get the ty form: mluvíš instead of mluvíte.", 1]],
   say:[['Dobrý den!','Hello!'],['Těší mě.','Nice to meet you.'],['Mluvím jen trochu česky.','I only speak a little Czech.'],['Na shledanou!','Goodbye!']]},
 
 { id:'u2', cs:'V kavárně', en:'At the café', place:'Order a coffee', pic:'cafe',
@@ -74,6 +81,11 @@ const LESSONS = [
     opts:['Nothing','The -a turns into -u','They lose the -a'], a:1,
     why:'Czech marks the thing you have, want or buy by changing its ending. For words in -a, that ending is -u. Words like čaj and koláč stay as they are.',
     checks:[['Dám si ___.','I’ll have a lemonade.',['limonáda','limonádu'],1],['___ je dobrá.','The coffee is good.',['Káva','Kávu'],0],['Dám si ___.','I’ll have a soup.',['polévka','polévku'],1]]},
+  write:{ gaps:[[3, 'kávu'], [4, 'mlékem'], [8, 'lepší']], hear:'Kávu, prosím.', build:'Dám si čaj, prosím.' },
+  casual:[
+    ["Kávu, prosím.", "Kafe, prosím.", "A coffee, please.", "Kafe is the everyday word, and it doesn’t change when you order it.", 0],
+    ["Děkuji.", "Děkuju.", "Thank you.", "What most people say out loud. Děkuji is what you will see written.", 0],
+    ["Děkuji, vám také!", "Díky, vám taky!", "Thanks, you too!", "Díky and taky are the relaxed děkuji and také.", 0]],
   say:[['Kávu, prosím.','A coffee, please.'],['Dám si čaj, prosím.','I’ll have a tea, please.'],['Ne, to je všechno.','No, that’s everything.'],['Děkuji, vám také!','Thank you, you too!']]},
 
 { id:'u3', cs:'Tramvaj do centra', en:'The tram to the centre', place:'Find your way', pic:'tram',
@@ -111,6 +123,11 @@ const LESSONS = [
     opts:['-e','-ete','-u'], a:2,
     why:'Jed- carries the meaning, and the ending says who. Other verbs use -m for I, like mluvím and mám. Jedu is for going by vehicle. If you walk, it’s jdu.',
     checks:[['___ na nádraží.','I’m going to the station.',['Jedu','Jede','Jedete'],0],['Kam ___?','Where are you going? (to a stranger)',['jedu','jede','jedete'],2],['Ema ___ do centra.','Ema is going to the centre.',['jedu','jede','jedete'],1]]},
+  write:{ gaps:[[0, 'jede'], [4, 'zastávka'], [5, 'vlevo']], hear:'Jedu do centra.', build:'Kde je zastávka?' },
+  casual:[
+    ["Prosím vás, jede tahle tramvaj do centra?", "Jede to do centra?", "Does this go to the centre?", "Short and normal. Start with Dobrý den.", 0],
+    ["Kde koupím jízdenku?", "Kde koupím lístek?", "Where can I buy a ticket?", "Lístek is the everyday word for a ticket.", 0],
+    ["Kam jedete?", "Kam jedeš?", "Where are you going?", "To a friend.", 1]],
   say:[['Kde je zastávka?','Where is the stop?'],['Jedu do centra.','I’m going to the centre.'],['Kde koupím jízdenku?','Where can I buy a ticket?'],['Prosím vás, jede tahle tramvaj do centra?','Excuse me, does this tram go to the centre?']]},
 
 { id:'u4', cs:'V obchodě', en:'At the shop', place:'Buy groceries', pic:'shop',
@@ -148,6 +165,11 @@ const LESSONS = [
     opts:['From three','From five','Only at a hundred'], a:1,
     why:'Czech has one form for 1, another for 2 to 4, and another from 5 up. Prices are nearly always over five, so korun is the one you will hear.',
     checks:[['Stojí to deset ___.','It costs ten crowns.',['koruna','koruny','korun'],2],['Mám tři ___.','I have three crowns.',['koruna','koruny','korun'],1],['Stojí to padesát ___.','It costs fifty crowns.',['koruna','koruny','korun'],2]]},
+  write:{ gaps:[[2, 'mléko'], [7, 'kolik'], [8, 'korun']], hear:'Kartou, prosím.', build:'Kolik to stojí?' },
+  casual:[
+    ["Kolik to stojí?", "Kolik to je?", "How much is it?", "Just as polite, and a bit shorter.", 0],
+    ["Ne, děkuji.", "Ne, díky.", "No, thanks.", "Fine at any checkout.", 0],
+    ["sto korun", "stovka", "a hundred crowns", "You’ll hear stovka for the price and for the banknote.", 0]],
   say:[['Kolik to stojí?','How much does it cost?'],['Jen se dívám, děkuji.','I’m just looking, thanks.'],['Kde máte chleba?','Where do you have bread?'],['Kartou, prosím.','By card, please.']]},
 
 { id:'u7', cs:'V restauraci', en:'At the restaurant', place:'Eat out', pic:'food',
@@ -189,6 +211,11 @@ const LESSONS = [
     opts:['How big the thing is','How the word ends','How polite you are'], a:1,
     why:'Most words ending in a consonant take jeden, most in -a take jedna, and most in -o take jedno. When you order an -a word, jedna becomes jednu, just as káva becomes kávu.',
     checks:[['___ pivo, prosím.','One beer, please.',['Jeden','Jednu','Jedno'],2],['Dám si ___ koláč.','I’ll have one pastry.',['jeden','jednu','jedno'],0],['___ kávu, prosím.','One coffee, please.',['Jeden','Jednu','Jedno'],1]]},
+  write:{ gaps:[[1, 'stůl'], [5, 'vodu'], [7, 'zaplatím']], hear:'Jedno pivo, prosím.', build:'Máte volný stůl?' },
+  casual:[
+    ["Máte volný stůl?", "Máte volno?", "Do you have space?", "Literally “Do you have free?”", 0],
+    ["Bylo to výborné.", "Bylo to super.", "It was great.", "Super means just what you think.", 0],
+    ["Ještě jedno pivo, prosím.", "Ještě jedno, prosím.", "Another one, please.", "Everyone knows what you mean.", 0]],
   say:[['Máte volný stůl?','Do you have a free table?'],['Jedno pivo, prosím.','One beer, please.'],['Bylo to výborné.','It was excellent.'],['Zaplatím, prosím.','I’d like to pay, please.']]},
 
 { id:'u8', cs:'Jak se máte?', en:'Small talk', place:'Chat with a neighbour', pic:'chat',
@@ -234,6 +261,12 @@ const LESSONS = [
     opts:['Who likes it','Where it is','How much they like it'], a:0,
     why:'Prague does the pleasing. Mi means to me, vám means to you. Use líbí se for things you see or experience, and chutná for food and drink.',
     checks:[['Praha se ___ líbí.','I like Prague.',['mi','vám','já'],0],['Líbí se ___ Praha?','Do you like Prague? (to a stranger)',['mi','vám','vy'],1],['Káva mi ___.','I like the coffee.',['má','chutná','jede'],1]]},
+  write:{ gaps:[[1, 'jak'], [4, 'slunce'], [8, 'líbí']], hear:'Moc se mi líbí!', build:'Dnes je hezky, že?' },
+  casual:[
+    ["Jak se máte?", "Jak se máš?", "How are you?", "To a friend.", 1],
+    ["Dobře, děkuji. A vy?", "Dobře, díky. A ty?", "Good, thanks. And you?", "Ty is the friendly “you”, vy the polite one.", 1],
+    ["Mějte se hezky!", "Měj se!", "Take care!", "A warm goodbye to a friend.", 1],
+    ["", "Můžeme si tykat?", "Shall we use ty?", "How people switch to the friendly form. If someone older asks you, just say yes.", 0]],
   say:[['Jak se máte?','How are you?'],['Dobře, děkuji. A vy?','Well, thank you. And you?'],['Dnes je hezky, že?','It’s nice today, isn’t it?'],['Moc se mi líbí!','I like it a lot!']]},
 
 { id:'u5', cs:'V bytě je zima', en:'The flat is cold', place:'Get something fixed', pic:'heat',
@@ -271,6 +304,11 @@ const LESSONS = [
     opts:['With a separate word after the verb','With ne- stuck on the front of the verb','By changing the ending'], a:1,
     why:'Put ne- on the front, with no space. It works for nearly every verb: rozumím, nerozumím. One exception to remember: je (is) becomes není (isn’t).',
     checks:[['___ česky.','I don’t speak Czech.',['Mluvím','Nemluvím'],1],['Výtah ___.','The lift isn’t working.',['funguje','nefunguje'],1],['Ema ___ doma.','Ema isn’t at home.',['neje','není'],1]]},
+  write:{ gaps:[[2, 'nefunguje'], [5, 'voda'], [7, 'večer']], hear:'Zítra ráno.', build:'Dobrý den, mám problém.' },
+  casual:[
+    ["Výborně, děkuji.", "Super, díky.", "Great, thanks.", "Works for any good news.", 0],
+    ["Nefunguje topení.", "Nejde topení.", "The heating isn’t working.", "Nejde, “it doesn’t go”, is used for anything broken.", 0],
+    ["Dobře.", "Jasně.", "Sure.", "You will hear this one all day long.", 0]],
   say:[['Dobrý den, mám problém.','Hello, I have a problem.'],['Nefunguje topení.','The heating isn’t working.'],['Nerozumím.','I don’t understand.'],['Zítra ráno.','Tomorrow morning.']]},
 
 { id:'u6', cs:'U lékařky', en:'At the doctor’s', place:'Say what hurts', pic:'doctor',
@@ -309,6 +347,11 @@ const LESSONS = [
     opts:['It means “my”','It shows who feels it','It means “very”'], a:1,
     why:'The head does the hurting, and you are the one it happens to: mě, me. You have used this since your first lesson, in Těší mě. Swap mě for vás to ask someone else.',
     checks:[['Bolí ___ hlava.','My head hurts.',['mě','vás','já'],0],['Bolí ___ noha?','Does your leg hurt? (to a stranger)',['mě','vás','jste'],1],['Bolí mě ___.','My stomach hurts.',['břicho','termín','recept'],0]]},
+  write:{ gaps:[[5, 'hlava'], [8, 'pít'], [9, 'čaj']], hear:'Bolí mě hlava.', build:'Bolí mě v krku.' },
+  casual:[
+    ["Od včerejška.", "Od včera.", "Since yesterday.", "Common in conversation.", 0],
+    ["Co vás trápí?", "Co ti je?", "What’s wrong?", "A friend asking, not a doctor.", 1],
+    ["Brzy se uzdravte!", "Brzy se uzdrav!", "Get well soon!", "To a friend.", 1]],
   say:[['Bolí mě hlava.','My head hurts.'],['Bolí mě v krku.','I have a sore throat.'],['Máte volný termín?','Do you have a free appointment?'],['Od včerejška.','Since yesterday.']]}
 ];
 // Split a story line into [word, meaning] pairs

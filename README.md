@@ -1,6 +1,6 @@
 # Czech with Ema
 
-Beginner Czech for English speakers, told as a story. Eight lessons: listen, read, talk, spot the pattern, say it. Works offline once opened.
+Beginner Czech for English speakers, told as a story. Eight lessons: listen, read, talk, spot the pattern, write it, say it. Works offline once opened.
 
 ## On a phone
 1. Open the site and wait for "Saved on this device".
@@ -10,6 +10,6 @@ Beginner Czech for English speakers, told as a story. Eight lessons: listen, rea
 Without the voice file, the app uses the device's own Czech voice.
 
 ## Changing lessons
-Edit `docs/lessons.js`, then run `python3 build.py` on a Mac. It records new lines with the macOS voice Zuzana and rebuilds `docs/`, the voice file and a single-file offline copy. The recordings, voice file and offline copy are ignored by git and must stay private.
+Edit `docs/lessons.js`, then run `python3 build.py` on a Mac. It records new lines with the macOS voice Zuzana (Premium) and rebuilds `docs/`, the voice file and a single-file offline copy. The recordings, voice file and offline copy are ignored by git and must stay private.
 
 `tests/walk.js` plays through every lesson in the browser.

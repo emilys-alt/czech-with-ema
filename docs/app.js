@@ -2,7 +2,7 @@
 const app = document.getElementById('app'), glossEl = document.getElementById('gloss');
 const OFFLINE = typeof OFFLINE_AUDIO !== 'undefined';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
-const STEPS = [['listen','Listen'],['story','Read'],['scene','Talk'],['pattern','Pattern'],['say','Say it']];
+const STEPS = [['listen','Listen'],['story','Read'],['scene','Talk'],['pattern','Pattern'],['write','Write'],['say','Say it']];
 const PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 1.5v17L18 10z"/></svg>';
 const playBtn = (k, big) => `<button class="play ${big||''}" data-play="${esc(k)}" aria-label="Play ${big?'the line':esc(k.replace('w:',''))}">${PLAY}</button>`;
 
@@ -38,12 +38,9 @@ function load(u) {
     : caches.open('voices').then(c => c.match('voice/'+u)).then(r => { if (!r) throw Error('no recording'); return r.arrayBuffer(); })).catch(e => { delete files[u]; throw e; });
 }
 async function urlFor(k) {
-  if (urls[k]) return urls[k];
-  const [u, off, len] = CLIPS[k], buf = await load(u), h = new DataView(new ArrayBuffer(44));
-  const str = (o, s) => [...s].forEach((c, i) => h.setUint8(o+i, c.charCodeAt(0)));
-  str(0,'RIFF'); h.setUint32(4,36+len,true); str(8,'WAVEfmt '); h.setUint32(16,16,true); h.setUint16(20,1,true); h.setUint16(22,1,true);
-  h.setUint32(24,16000,true); h.setUint32(28,32000,true); h.setUint16(32,2,true); h.setUint16(34,16,true); str(36,'data'); h.setUint32(40,len,true);
-  return urls[k] = URL.createObjectURL(new Blob([h.buffer, new Uint8Array(buf, 44+off, len)], { type:'audio/wav' }));
+  const id = (slow ? 'slow ' : '') + k; if (urls[id]) return urls[id];
+  const c = CLIPS[k], buf = await load(c[0]), at = slow ? 3 : 1;
+  return urls[id] = URL.createObjectURL(new Blob([new Uint8Array(buf, c[at], c[at+1])], { type:'audio/mp4' }));
 }
 /* Recordings arrive in a private file the learner adds once. They stay on this device. */
 let voices = OFFLINE;
@@ -58,6 +55,7 @@ async function addVoices(file) {
     for (const [u, len] of head.files) { await c.put('voice/'+u, new Response(buf.slice(at, at + len))); at += len; }
     await c.put('voice/version', new Response(head.ema));
     for (const u in files) delete files[u];
+    for (const k in urls) delete urls[k];
     voices = true; navigator.storage?.persist?.().catch(() => {}); if (!route().l) render(); toast('Recordings added. They stay on this device.');
   } catch { toast('That file couldn’t be read. Choose “Ema voices (private).bin”.'); }
 }
@@ -82,7 +80,7 @@ async function play(k) {
   if (!voices) return speak(k);
   try {
     const url = await urlFor(k); if (id !== playId) return false;
-    player.src = url; player.preservesPitch = true; player.defaultPlaybackRate = player.playbackRate = slow ? .7 : 1;
+    player.src = url;
     await player.play();
     return await new Promise(r => { player.onended = () => r(id === playId); });
   } catch (e) { if (id === playId && e.name !== 'AbortError') toast('The sound couldn’t play. Tap again.'); return false; }
@@ -110,11 +108,11 @@ const HERO = () => { const spire=(x,y,w)=>`<path d="M${x} 250V${y}l${w/2}-${w*2}
 
 /* ---------- views ---------- */
 function route() { const m = location.hash.match(/^#(u\d)-(\w+)$/), l = m && LESSONS.find(x => x.id === m[1]);
-  return l && STEPS.some(s => s[0] === m[2]) ? { l, step:m[2] } : { page: location.hash === '#words' ? 'words' : 'home' }; }
+  return l && STEPS.some(s => s[0] === m[2]) ? { l, step:m[2] } : { page: { '#words':'words', '#casual':'casual' }[location.hash] || 'home' }; }
 const nextStep = l => (STEPS.find(s => !P.done[l.id+'-'+s[0]]) || STEPS[0])[0];
 let S = {};
 function render(focus) {
-  const r = route(); app.innerHTML = r.l ? lesson(r) : r.page === 'words' ? wordsPage() : home();
+  const r = route(); app.innerHTML = r.l ? lesson(r) : r.page === 'words' ? wordsPage() : r.page === 'casual' ? casualPage() : home();
   if (focus) app.querySelector('h1')?.focus({ preventScroll:true });
 }
 function go() { stop(); glossEl.hidden = true; const r = route(); S = { i:0, picked:[], log:[], all:false };
@@ -126,7 +124,7 @@ function go() { stop(); glossEl.hidden = true; const r = route(); S = { i:0, pic
 function tripLine() {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(P.trip), now = new Date(); if (!m) return 'Set your trip date and you’ll get a pace to aim for.';
   const days = Math.round((Date.UTC(m[1], m[2]-1, m[3]) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
-  const left = LESSONS.length*5 - LESSONS.flatMap(l => STEPS.filter(s => P.done[l.id+'-'+s[0]])).length;
+  const left = LESSONS.length*STEPS.length - LESSONS.flatMap(l => STEPS.filter(s => P.done[l.id+'-'+s[0]])).length;
   if (days < 0) return 'Hope Prague was wonderful. Every stop is still here to replay.';
   if (!days) return 'It’s today. Šťastnou cestu!';
   const d = `<b>${days} day${days>1?'s':''} until Prague.</b> `;
@@ -138,10 +136,15 @@ const anyScene = () => { const d = LESSONS.filter(l => P.done[l.id+'-scene']); c
 function home() {
   const cur = LESSONS.find(l => STEPS.some(s => !P.done[l.id+'-'+s[0]])) || LESSONS[0], fresh = !Object.keys(P.done).length;
   return `<div class="hero"><div class="wrap"><h1 tabindex="-1">Czech with Ema</h1><p>Ema has just moved to Prague. Learn Czech by living her first weeks with her.</p>
-  <div class="row"><a class="btn main" href="#${cur.id}-${nextStep(cur)}">${fresh?'Start with':'Continue:'} ${cur.en[0].toLowerCase()+cur.en.slice(1)}</a><button class="btn" data-do="chat">Random conversation</button><a class="btn" href="#words">Words you looked up</a></div></div>${HERO()}</div>
+  <div class="row"><a class="btn main" href="#${cur.id}-${nextStep(cur)}">${fresh?'Start with':'Continue:'} ${cur.en[0].toLowerCase()+cur.en.slice(1)}</a><button class="btn" data-do="chat">Random conversation</button><a class="btn" href="#casual">Casual Czech</a><a class="btn" href="#words">Words you looked up</a></div></div>${HERO()}</div>
   <div class="wrap"><div class="trip"><p id="tripline">${tripLine()}</p><label>Trip date <input type="date" id="trip" value="${esc(P.trip)}"></label></div>${offline?`<p id="off" class="soft small ${offline[0]}" role="status">${offline[1]}</p>`:''}${voices?'':`<div class="note row"><p style="flex:1 1 300px"><b>Add your recordings.</b> Choose your private voice file once and it stays on this device. Until then you’ll hear the device’s own Czech voice, if it has one.</p><label class="btn main">Add recordings<input type="file" id="voices" class="vh"></label></div>`}<ol class="line">${LESSONS.map(l => { const n = STEPS.filter(s => P.done[l.id+'-'+s[0]]).length;
-    return `<li class="${n===5?'done':''}"><a class="stop" href="#${l.id}-${nextStep(l)}">${PICS[l.pic]().replace('class="pic"','')}<div><h2 lang="cs">${l.cs}</h2><p class="soft">${l.en}. ${l.place}.</p><span class="bar" role="img" aria-label="${n} of 5 parts done">${STEPS.map(s=>`<i class="${P.done[l.id+'-'+s[0]]?'on':''}"></i>`).join('')}</span></div></a></li>`; }).join('')}</ol>
+    return `<li class="${n===STEPS.length?'done':''}"><a class="stop" href="#${l.id}-${nextStep(l)}">${PICS[l.pic]().replace('class="pic"','')}<div><h2 lang="cs">${l.cs}</h2><p class="soft">${l.en}. ${l.place}.</p><span class="bar" role="img" aria-label="${n} of ${STEPS.length} parts done">${STEPS.map(s=>`<i class="${P.done[l.id+'-'+s[0]]?'on':''}"></i>`).join('')}</span></div></a></li>`; }).join('')}</ol>
   <p class="soft small" style="padding-bottom:40px">${OFFLINE?'This is your offline copy. Progress is kept in this browser.':'Going in order works best, but every stop is open.'} The voice is computer-generated.</p></div>`;
+}
+const casualRows = l => l.casual.map(([p, c, en, note, friends]) => `<div class="cas"><div class="row">${playBtn(c)}<div><div class="cz" lang="cs">${esc(c)}</div><span class="soft">${esc(en)}</span></div><span class="tag ${friends?'fr':''}">${friends?'Friends only':'Fine with anyone'}</span></div><p class="small">${esc(note)}</p>${p?`<p class="small soft">Proper version: <button class="w" data-play="${esc(p)}" lang="cs">${esc(p)}</button></p>`:''}</div>`).join('');
+function casualPage() {
+  return `<header><div class="wrap"><a href="#home">All stops</a></div></header><main class="wrap narrow"><h1 tabindex="-1">Casual Czech</h1><p class="soft">Learn the proper version in each lesson first. These are the relaxed ones you’ll hear around you. If you’re not sure, the proper version is always safe.</p>
+  ${LESSONS.map(l => `<h2 style="margin-top:30px">${l.en}</h2>${casualRows(l)}`).join('')}</main>`;
 }
 function wordsPage() {
   const w = Object.entries(P.words).sort((a,b) => b[1].t - a[1].t);
@@ -149,7 +152,7 @@ function wordsPage() {
   ${w.map(([k,x]) => { const l = LESSONS.find(l => l.id === x.u), s = l?.story[x.i]; return s && CLIPS['w:'+k] ? `<div class="word">${playBtn(plain(s[1]))}<div><div class="cz" lang="cs">${words(s[1]).map(q => bare(q[0])===k?`<mark>${esc(q[0])}</mark>`:esc(q[0])).join(' ')}</div><details class="soft"><summary>Show meaning</summary><b>${esc(k)}</b>: ${esc((words(s[1]).find(q=>bare(q[0])===k)||[])[1]||'')}. ${esc(s[2])}</details></div></div>`:''; }).join('') || '<div class="note">Nothing here yet. When you tap a word in a story, it’s saved here.</div>'}</main>`;
 }
 function lesson({ l, step }) {
-  const body = { listen:vListen, story:vStory, scene:vScene, pattern:vPattern, say:vSay }[step](l);
+  const body = { listen:vListen, story:vStory, scene:vScene, pattern:vPattern, write:vWrite, say:vSay }[step](l);
   return `<header><div class="wrap"><a href="#home">All stops</a><b lang="cs">${l.cs}</b></div></header><nav class="steps" aria-label="Parts of this lesson"><div class="wrap narrow">${STEPS.map(s => `<a href="#${l.id}-${s[0]}" ${s[0]===step?'aria-current="page"':''}>${s[1]}${P.done[l.id+'-'+s[0]]?' ✓':''}</a>`).join('')}</div></nav><main class="wrap narrow">${body}</main>`;
 }
 const slowBtn = () => `<button class="btn" data-do="slow" aria-pressed="${slow}">Slower</button>`;
@@ -196,10 +199,44 @@ function vPattern(l) {
   ${!solved?(S.picked.length?'<p role="status">Have another look at the examples.</p>':''):`<div class="note">${esc(p.why)}</div>
   ${c?`<h2 style="margin-top:28px">Try it</h2><p class="soft">${esc(c[1])}</p><div class="cz" lang="cs" style="font-size:28px">${S.fit?esc(full):esc(c[0])}</div><div class="row" style="margin:14px 0">${c[2].map((o,i)=>`<button class="btn" lang="cs" data-fit="${i}" ${S.fit||S.bad?.includes(i)?'disabled':''}>${esc(o)}</button>`).join('')}</div>${S.fit?`<div class="row">${playBtn(full)}<button class="btn main" data-do="fitnext">${S.i+1<p.checks.length?'Next one':'Done'}</button></div>`:S.bad?.length?'<p role="status">Not quite. Check the examples above.</p>':''}`:`<div class="note yes"><b>You’ve got the pattern.</b> You’ll keep meeting it in the stories.</div>${nextLink(l,'pattern')}`}`}`;
 }
+// Write: fill three gaps, type what you hear, then write a sentence from English
+const noAccents = s => bare(s).normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ');
+const LETTERS = [...'áčďéěíňóřšťúůýž'];
+function task(l) {
+  const w = l.write, n = S.i, en = t => l.say.find(s => s[0] === t)[1];
+  if (n < w.gaps.length) { const [i, a] = w.gaps[n], s = l.story[i], ws = words(s[1]), at = ws.findIndex(x => bare(x[0]) === a);
+    return { kind:'gap', full:plain(s[1]), en:s[2], answer:ws[at][0].replace(/[.,!?:]/g,''), before:ws.slice(0,at).map(x=>x[0]).join(' '), after:(ws[at][0].match(/[.,!?:]+$/)||[''])[0]+' '+ws.slice(at+1).map(x=>x[0]).join(' ') }; }
+  if (n === w.gaps.length) return { kind:'hear', full:w.hear, en:en(w.hear), answer:w.hear };
+  if (n === w.gaps.length + 1) return { kind:'build', full:w.build, en:en(w.build), answer:w.build };
+}
+const clueFor = a => a.split(' ').map(x => x.replace(/\p{L}+/gu, m => m[0] + ' _'.repeat(m.length-1))).join('   ');
+function vWrite(l) {
+  const t = task(l), total = l.write.gaps.length + 2;
+  if (!t) return `<h1 tabindex="-1">Nicely written</h1><p>You’ve written real sentences from this stop. Next, say them out loud.</p>${PICS[l.pic]()}${nextLink(l,'write')}`;
+  const [title, help] = { gap:['Fill in the missing word','Play the line if you’re not sure.'], hear:['Write what you hear','Play it as often as you like.'], build:['Write it in Czech','You’ve met this sentence before. Take your time.'] }[t.kind];
+  const box = `<input id="answer" class="${t.kind}" lang="cs" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer" value="${esc(S.val||'')}" ${S.right?'readonly':''} style="${t.kind==='gap'?`width:${t.answer.length+4}ch`:''}">`;
+  return `<h1 tabindex="-1">${title}</h1><p class="soft">${S.i+1} of ${total}. ${help} Missing accents are fine.</p>
+  <form id="write">${t.kind==='gap'?`<div class="row" style="flex-wrap:nowrap;margin:22px 0 6px">${playBtn(t.full)}<div class="cz" lang="cs" style="font-size:26px">${esc(t.before)} ${box}${esc(t.after)}</div></div><p class="soft">${esc(t.en)}</p>`
+    : t.kind==='hear' ? `${playBtn(t.full,'big')}${box}` : `<h2 style="margin:22px 0 12px">“${esc(t.en)}”</h2>${box}`}
+  ${S.right?'':`<div class="keys" role="group" aria-label="Czech letters">${LETTERS.map(c=>`<button type="button" class="btn" data-letter="${c}" lang="cs">${c}</button>`).join('')}</div>
+  <div class="row"><button class="btn main">Check</button>${t.kind==='hear'?slowBtn().replace('<button','<button type="button"'):''}<button type="button" class="btn" data-do="wclue">Give me a clue</button>${S.miss?'<button type="button" class="btn" data-do="wshow">Show me</button>':''}</div>`}</form>
+  ${S.clue&&!S.right?`<div class="note cz" lang="cs">${esc(clueFor(t.answer))}</div>`:''}
+  <div role="status">${S.right?`<div class="note yes"><b>${S.right==='exact'?'Exactly right.':S.right==='accents'?'Right! Here it is with its accents.':'Here it is. You’ll meet it again.'}</b><div class="row" style="flex-wrap:nowrap;margin-top:8px">${t.kind==='gap'?'':playBtn(t.full)}<div><div class="cz" lang="cs">${esc(t.full)}</div>${t.kind==='gap'?'':esc(t.en)}</div></div></div>`:S.fb?`<div class="note">${S.fb}</div>`:''}</div>
+  ${S.right?`<button class="btn main" data-do="wnext">${S.i+1<total?'Next':'Finish writing'}</button>`:''}`;
+}
+function checkWriting(l) {
+  const t = task(l), v = document.getElementById('answer').value; S.val = v; if (!bare(v)) return;
+  if (bare(v).replace(/\s+/g,' ') === bare(t.answer)) S.right = 'exact';
+  else if (noAccents(v) === noAccents(t.answer)) S.right = 'accents';
+  else { S.miss = true; const got = noAccents(v).split(' '), want = t.answer.split(' '), hit = want.filter(x => got.includes(noAccents(x)));
+    S.fb = t.kind === 'gap' ? 'Not that word. Play the line and listen for it.' : hit.length ? `You have <b lang="cs">${hit.map(x => esc(x.replace(/[.,!?:]/g,''))).join(', ')}</b>. ${t.kind==='build'?'There can be other ways to say this, but try the one from the lesson.':'Listen again for the rest.'}` : 'Not yet. Try a clue.'; }
+  if (S.right) play(t.full); render();
+  const a = document.getElementById('answer'); if (S.right) app.querySelector('[data-do=wnext]').focus(); else { a.focus(); a.select(); }
+}
 const Rec = OFFLINE ? null : window.SpeechRecognition || window.webkitSpeechRecognition; let recOff = !Rec, rec = null;
 function vSay(l) {
   const s = l.say[S.i];
-  if (!s) return `<h1 tabindex="-1">Stop complete</h1><p>You’ve heard it, read it, used it and said it.</p>${PICS[l.pic]()}${nextLink(l,'say')}`;
+  if (!s) return `<h1 tabindex="-1">Stop complete</h1><p>You’ve heard it, read it, used it, written it and said it.</p>${PICS[l.pic]()}<h2>How people really say it</h2><p class="soft">You know the proper versions now. These are the relaxed ones.</p>${casualRows(l)}<div style="margin-top:24px">${nextLink(l,'say')}</div>`;
   return `<h1 tabindex="-1">Say it out loud</h1><p class="soft">Phrase ${S.i+1} of ${l.say.length}. Listen, then say it along with the voice, then on your own.</p>
   ${playBtn(s[0],'big')}<div style="text-align:center"><div class="cz" lang="cs" style="font-size:28px">${esc(s[0])}</div><p class="soft" style="margin:4px auto 16px">${esc(s[1])}</p></div>
   <div class="row" style="justify-content:center">${slowBtn()}${recOff?'':`<button class="btn" data-do="mic" ${S.live?'disabled':''}>${S.live?'Listening…':'Check my speech'}</button>`}<button class="btn main" data-do="saynext">I said it</button></div>
@@ -232,9 +269,13 @@ app.addEventListener('click', e => {
   if (d.reply) { const o = S.order[d.reply]; S.picked.push(o[0]); S.note = o[3]; if (o[2]) S.ok = o; play(o[0]); render(); return; }
   if (d.pat) { S.picked.push(+d.pat); render(); return; }
   if (d.fit) { const c = l.pattern.checks[S.i]; if (+d.fit === c[3]) { S.fit = true; play(c[0].replace('___', c[2][c[3]])); } else (S.bad ||= []).push(+d.fit); render(); return; }
+  if (d.letter) { const a = document.getElementById('answer'), at = a.selectionStart ?? a.value.length; a.setRangeText(d.letter, at, a.selectionEnd ?? at, 'end'); S.val = a.value; a.focus(); return; }
   switch (d.do) {
+    case 'wclue': S.val = document.getElementById('answer').value; S.clue = true; break;
+    case 'wshow': S.right = 'shown'; S.val = task(l).answer; play(task(l).full); break;
+    case 'wnext': S.i++; S.val = ''; S.right = S.miss = S.fb = S.clue = null; if (!task(l)) finish(l.id,'write'); else if (task(l).kind === 'hear') play(task(l).full); break;
     case 'chat': location.hash = anyScene()+'-scene'; return;
-    case 'slow': slow = !slow; document.querySelectorAll('[data-do=slow]').forEach(x=>x.setAttribute('aria-pressed',slow)); player.playbackRate = slow ? .7 : 1; return;
+    case 'slow': slow = !slow; document.querySelectorAll('[data-do=slow]').forEach(x=>x.setAttribute('aria-pressed',slow)); return;
     case 'clue': S.clue = true; break;
     case 'hearnext': S.i++; S.picked = []; S.clue = false; if (S.i >= S.q.length) finish(l.id,'listen'); else play(plain(S.q[S.i].s[1])); break;
     case 'english': S.en = !S.en; break;
@@ -248,11 +289,14 @@ app.addEventListener('click', e => {
     case 'saynext': if (rec) { try { rec.abort(); } catch {} } S.i++; S.heard = null; if (S.i >= l.say.length) finish(l.id,'say'); else play(l.say[S.i][0]); break;
     default: return;
   }
-  render(['hearnext','turn','fitnext','saynext'].includes(d.do));
+  render(['hearnext','turn','fitnext','saynext','wnext'].includes(d.do));
 });
 // Moving on from the story counts as having read it
 app.addEventListener('click', e => { const a = e.target.closest('a.btn.main'), r = route(); if (a && r.step === 'story') finish(r.l.id,'story'); });
 app.addEventListener('change', e => { if (e.target.id === 'voices') { if (e.target.files[0]) addVoices(e.target.files[0]); return; } if (e.target.id !== 'trip') return; P.trip = e.target.value; P.tripSet = Date.now(); save(); document.getElementById('tripline').innerHTML = tripLine(); });
+app.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'write' && !S.right) checkWriting(route().l); });
+// Keep the keyboard open when a letter button is tapped
+app.addEventListener('pointerdown', e => { if (e.target.closest('[data-letter]')) e.preventDefault(); });
 addEventListener('hashchange', go);
 go(); keepCopy(); findVoices().catch(() => {});
 }

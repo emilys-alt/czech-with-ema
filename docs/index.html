@@ -36,11 +36,14 @@ button,a{font:inherit;color:inherit;cursor:pointer}button{min-height:44px}
 .trip{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding-top:26px;font-size:18px}.trip input{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:6px 10px;min-height:44px;margin-left:6px}
 label.btn:focus-within{outline:3px solid var(--redtext);outline-offset:2px}
 .vh{position:absolute;opacity:0;width:1px;height:1px}
+#answer{font:inherit;font-size:22px;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 12px;min-height:48px;max-width:100%}#answer:focus{border-color:var(--redtext);outline:0}#answer.hear,#answer.build{width:100%}#answer.gap{text-align:center;padding:2px 8px;font-size:inherit}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}.keys .btn{padding:4px 0;width:44px;font-size:20px}
+.cas{padding:14px 0;border-bottom:1px solid var(--line)}.cas .row{flex-wrap:nowrap}.cas p{margin:4px 0 0 58px}.cas .w{min-height:32px}.tag{margin-left:auto;flex:none;font-size:14px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--good);color:var(--goodink)}.tag.fr{background:var(--red);color:#fff}
 /* lesson */
 #off{display:flex;gap:10px;align-items:center;margin-top:14px}#off:before{content:'';width:12px;height:12px;border-radius:50%;background:var(--line);flex:none}#off.ready:before{background:light-dark(#2c8a5a,#7fd6a5)}
 header{background:var(--red);color:#fff}header .wrap{display:flex;align-items:center;gap:14px;min-height:60px}header a{color:#fff;font-weight:600;min-height:44px;display:flex;align-items:center}header b{margin-left:auto;text-align:right}
 nav.steps{border-bottom:1px solid var(--line);overflow-x:auto}nav.steps .wrap{display:flex;gap:4px}
-nav.steps a{flex:1 0 auto;text-align:center;padding:12px 10px;min-height:44px;color:var(--soft);text-decoration:none;border-bottom:4px solid transparent;font-weight:600}
+nav.steps a{flex:1 0 auto;text-align:center;padding:12px 8px;min-height:44px;color:var(--soft);text-decoration:none;border-bottom:4px solid transparent;font-weight:600}
 nav.steps a[aria-current]{color:var(--redtext);border-color:var(--redtext)}
 main.wrap{padding-block:28px 60px}main h1{font-size:clamp(28px,5vw,38px);margin-bottom:8px}
 .pic{display:block;width:100%;height:clamp(140px,26vw,220px);border-radius:18px;margin:18px 0}
@@ -57,7 +60,7 @@ main.wrap{padding-block:28px 60px}main h1{font-size:clamp(28px,5vw,38px);margin-
 .pat{list-style:none;padding:0;margin:18px 0}.pat li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}mark{background:var(--red);color:#fff;border-radius:4px;padding:0 3px}
 .said{font-size:20px;margin-top:10px}.said b{color:var(--redtext)}.said s{text-decoration:none;opacity:.6}
 .word{padding:14px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
-@media(max-width:560px){.stop{grid-template-columns:96px 1fr}.stop svg{width:96px;height:118px}.line li{padding-left:42px}.wide{display:none}}
+@media(max-width:560px){nav.steps .wrap{gap:0;padding:0 8px}nav.steps a{padding:12px 3px;font-size:15px}.stop{grid-template-columns:96px 1fr}.stop svg{width:96px;height:118px}.line li{padding-left:42px}.wide{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <div id="app"><p style="padding:24px">Opening your lessons…</p></div>
